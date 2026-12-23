@@ -47,6 +47,10 @@ Usage: koalaty [--debug] [--no-plugins]
        koalaty space [<folder>] [--on <machine>] [--name <name>] [-- command...]
        koalaty tab [--space <id>] [--name <name>] [command...]
        koalaty worktree <branch> [--base <ref>] [--space <id>] [--name <name>] [-- command...]
+       koalaty here | agents | tabs [--space <id>] | layout [--on <machine>]
+       koalaty split [--beside <target>] [--side right|down|left|up] [--name <name>] [-- command...]
+       koalaty rename space <name> [--space <id>] | rename tab <name> [--tab <target>]
+       koalaty close <target> | pin [<target>] | unpin [<target>]
        koalaty hooks [list | install <harness> | uninstall <harness> | script]
 
 Spaces and machines live in the sidebar. Press ? in normal mode for keys.
@@ -64,8 +68,10 @@ Spaces, tabs and splits are the Herdr desktop app's: both read and write the
 core document herdr-app of the machine they are on. This koalaty matches
 {matched}.
 
-spaces, space, tab and worktree are for coding agents and scripts, and print
-JSON. spaces lists every space. space opens a new one in a folder, on another
+spaces and the commands under it are for coding agents and scripts, and print
+JSON. here, tabs and agents say what is open, and layout prints the document
+herdr-app as it is. split, rename, close and pin change it. A target is the
+id of a tab or a pane, or a terminal's address or name. spaces lists every space. space opens a new one in a folder, on another
 machine with --on. tab starts a command, or a shell, as a background
 tab of a space. worktree makes a git worktree of the repository a space is
 in, under ~/.herdr/worktrees/<repository>/<branch>, and opens a space in it
@@ -97,8 +103,10 @@ async fn main() -> Result<()> {
     let (debug, args) = split_debug(args);
     // The command alone names the process in the log: what follows it may be someone's command line.
     let what = args.first().map_or("tui", |arg| arg.trim_start_matches('-'));
-    let known =
-        ["skill", "doctor", "plugins", "hooks", "spaces", "space", "tab", "worktree", "version", "V", "help", "h"];
+    let known = [
+        "skill", "doctor", "plugins", "hooks", "spaces", "space", "tabs", "tab", "worktree", "layout", "here",
+        "agents", "rename", "split", "close", "pin", "unpin", "version", "V", "help", "h",
+    ];
     let what = if what == "no-plugins" { "tui" } else { what };
     log::init(debug, if known.contains(&what) || what == "tui" { what } else { "unknown command" });
     tty::install_panic_hook();
@@ -162,6 +170,15 @@ async fn run(args: Vec<String>) -> Result<()> {
         Some("space") => return cli::space(rest()).await,
         Some("tab") => return cli::tab(rest()).await,
         Some("worktree") => return cli::worktree(rest()).await,
+        Some("layout") => return cli::layout(rest()).await,
+        Some("here") => return cli::whereabouts(rest()).await,
+        Some("tabs") => return cli::tabs(rest()).await,
+        Some("agents") => return cli::agents(rest()).await,
+        Some("rename") => return cli::rename(rest()).await,
+        Some("split") => return cli::split(rest()).await,
+        Some("close") => return cli::close(rest()).await,
+        Some("pin") => return cli::pin(rest(), true).await,
+        Some("unpin") => return cli::pin(rest(), false).await,
         Some("--help" | "-h") => {
             cli::print(&format!("{}\n", HELP.replace("{matched}", &compat::matched())));
             return Ok(());

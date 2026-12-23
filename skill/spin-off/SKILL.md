@@ -116,7 +116,7 @@ Do not watch it, merge its work or clean up after it unless the user asks.
 
 ## Follow up
 
-Names are used again after a terminal ends. Check with `hc get` that it is still the same agent and folder.
+`koalaty agents` lists every agent with its status, space and tab, for when you do not know the name. Names are used again after a terminal ends. Check with `hc get` that it is still the same agent and folder.
 
 ```sh
 hc get fix-config

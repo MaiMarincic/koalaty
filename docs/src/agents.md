@@ -131,7 +131,7 @@ Koalaty or the Herdr app gives such a terminal its tab about three seconds after
 
 ## Commands for agents
 
-Four commands are for agents and scripts. They print JSON and leave the space you look at alone.
+These commands are for agents and scripts. They print JSON and do not move you to another space, tab or pane.
 
 | Command | Does |
 | --- | --- |
@@ -139,6 +139,17 @@ Four commands are for agents and scripts. They print JSON and leave the space yo
 | `koalaty space [<folder>] [--on <machine>] [--name <name>] [-- command...]` | opens a new space in a folder. The first tab runs the command, or a shell |
 | `koalaty tab [--space <id>] [--name <name>] [command...]` | starts a command, or a shell, as a background tab of a space |
 | `koalaty worktree <branch> [--base <ref>] [--space <id>] [--name <name>] [-- command...]` | makes a git worktree and opens a space in it. The first tab runs the command, or a shell |
+| `koalaty here` | says which space, tab and pane the command runs in |
+| `koalaty tabs [--space <id>]` | lists the tabs of a space and the panes in them |
+| `koalaty agents` | lists every agent with its status, the most urgent first |
+| `koalaty layout [--on <machine>]` | prints the core document `herdr-app` as it is |
+| `koalaty split [--beside <target>] [--side right\|down\|left\|up] [--name <name>] [-- command...]` | starts a command, or a shell, in a new pane beside another |
+| `koalaty rename space <name> [--space <id>]` | names a space |
+| `koalaty rename tab <name> [--tab <target>]` | names a tab |
+| `koalaty close <target>` | ends and closes a pane, or a whole tab |
+| `koalaty pin [<target>]`, `koalaty unpin [<target>]` | pins an agent, or takes the pin away |
+
+A target is the id of a tab or a pane, or a terminal's address or name. Without one, a command means the pane it runs in. `koalaty close` always needs one.
 
 `koalaty spaces` describes each space with the keys `space`, `name`, `machine`, `path`, `tabs` and `here`. The space of `koalaty tab` defaults to the one of the pane the command runs in. The commands write the layout themselves, so the new tab shows at once in koalaty and in the Herdr app, and is there when no koalaty runs.
 

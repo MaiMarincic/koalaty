@@ -7,6 +7,8 @@ What changed in koalaty. While it is 0.x, a release may change keys, config and 
 ### Added
 
 - `koalaty space [<folder>] [--on <machine>]` opens a new space from a shell or an agent, also the first one on another machine.
+- `koalaty here`, `tabs`, `agents` and `layout` say what is open: where this pane is, the tabs and panes of a space, every agent with its status, and the core document `herdr-app` as it is.
+- `koalaty split`, `rename`, `close`, `pin` and `unpin` change it from a shell or an agent.
 - A second skill, `skill/spin-off`, with which an agent hands a topic to another agent in a new tab or worktree.
 
 ### Changed

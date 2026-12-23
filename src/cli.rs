@@ -10,6 +10,9 @@ use anyhow::{Result, anyhow, bail};
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 
+mod panes;
+pub use panes::{agents, close, here as whereabouts, layout, pin, rename, split, tabs};
+
 /// Splits `--flag value` pairs from the other words. With `command`, the
 /// first other word starts a command line and nothing after it is a flag.
 fn parse(args: Vec<String>, known: &[&str], command: bool) -> Result<(HashMap<String, String>, Vec<String>)> {
@@ -170,6 +173,61 @@ that exists is checked out, a new one starts from --base, else from where
 the space is. A branch that is checked out already gives the space of that
 checkout."
         }
+        "layout" => {
+            "Usage: koalaty layout [--on <machine>]
+
+Prints the core document herdr-app of this machine, or of another one, as it
+is: every space with its tabs and splits. Koalaty and the Herdr app share it.
+Ids and terminals in it are that machine's own, without its name."
+        }
+        "here" => {
+            "Usage: koalaty here
+
+Prints the space, tab and pane this command runs in, as JSON."
+        }
+        "tabs" => {
+            "Usage: koalaty tabs [--space <id>]
+
+Lists the tabs of a space and the panes in them as JSON: the ids, the
+terminal, what runs in it, its status and its folder. Without --space it is
+the space of the pane the command runs in."
+        }
+        "agents" => {
+            "Usage: koalaty agents
+
+Lists every agent in a pane as JSON, on every machine, the most urgent first:
+blocked, done, working, idle. done means nobody has looked at it yet."
+        }
+        "rename" => {
+            "Usage: koalaty rename space <name> [--space <id>]
+       koalaty rename tab <name> [--tab <target>]
+
+Names a space or a tab, by default the ones the command runs in. An empty
+name takes the name away. A target is the id of a tab or a pane, or a
+terminal's address or name. The terminal keeps its own name."
+        }
+        "split" => {
+            "Usage: koalaty split [--beside <target>] [--side right|down|left|up] [--name <name>] [-- command...]
+
+Starts the command, or a shell, in a new pane beside another one, by default
+to the right of the pane the command runs in. A target is the id of a pane,
+or a terminal's address or name."
+        }
+        "close" => {
+            "Usage: koalaty close <target>
+
+Ends the terminal of a pane and closes the pane. With the id of a tab it ends
+and closes every pane of the tab. A target is the id of a tab or a pane, or a
+terminal's address or name. It does not close what it runs in."
+        }
+        "pin" | "unpin" => {
+            "Usage: koalaty pin [<target>]
+       koalaty unpin [<target>]
+
+Pins an agent to the top of the agent lists, or takes the pin away. A target
+is the id of a pane, or a terminal's address or name. Without one it is the
+terminal the command runs in."
+        }
         "plugins" => {
             "Usage: koalaty plugins
        koalaty plugins check <folder> [--run]
@@ -212,16 +270,15 @@ fn with_tab(existing: &Document, space: &SharedSpace, tab: &SharedTab) -> Docume
     document
 }
 
-/// Starts the command, or a shell, in `folder`, else the space's folder, and writes its tab, at the end of
-/// the space, into the machine's layout document. Then the terminal gets
-/// the labels of its space and tab. Returns the terminal's record.
-async fn start_tab(
+/// Starts the command, or a shell, in `folder`, else the space's folder. Nothing shows the terminal yet.
+/// Returns its record and its address.
+async fn launch(
     core: &Core,
     space: &Space,
     folder: Option<String>,
     command: &[String],
     name: Option<&String>,
-) -> Result<Value> {
+) -> Result<(Value, String)> {
     let machine = space.machine.as_str();
     // One word with spaces is a shell line, as it is for `hc run`.
     let line = command.first().filter(|word| command.len() == 1 && word.contains(char::is_whitespace));
@@ -237,7 +294,25 @@ async fn start_tab(
     params["env"] = json!({"KOALATY_SPACE": space.local_id()});
     params["no_parent"] = json!(true);
     let record = core.call("terminal.run", params).await?;
-    let Some(address) = record["address"].as_str() else { bail!("the core started a terminal without an address") };
+    let Some(address) = record["address"].as_str().map(String::from) else {
+        bail!("the core started a terminal without an address")
+    };
+    Ok((record, address))
+}
+
+/// Starts the command, or a shell, and writes its tab, at the end of
+/// the space, into the machine's layout document. Then the terminal gets
+/// the labels of its space and tab. Returns the terminal's record.
+async fn start_tab(
+    core: &Core,
+    space: &Space,
+    folder: Option<String>,
+    command: &[String],
+    name: Option<&String>,
+) -> Result<Value> {
+    let machine = space.machine.as_str();
+    let (record, address) = launch(core, space, folder, command, name).await?;
+    let address = address.as_str();
     let (tab, pane) = (fresh_id("tb"), fresh_id("p"));
     let root = Node::container(&tab, Axis::Row, vec![Node::block(&pane, local(address, machine))]);
     let tab = SharedTab { id: tab, name: name.cloned().unwrap_or_default(), root, rest: Map::new() };

@@ -1,11 +1,11 @@
 ---
 name: koalaty
-description: "Work in and set up koalaty, a keyboard-first terminal UI on herdr-core. Use when KOALATY_SPACE is set and the user asks to open a tab, make a worktree, start another agent, or inspect or message another pane. Also use when the user asks how to do something in koalaty, or to change its config, keys, actions, overlays, plugins or agent status hooks."
+description: "Work in and set up koalaty, a keyboard-first terminal UI on herdr-core. Use when KOALATY_SPACE is set and the user asks to open, split, rename, pin or close a tab or pane, make a worktree, start another agent, or inspect or message another pane. Also use when the user asks how to do something in koalaty, or to change its config, keys, actions, overlays, plugins or agent status hooks."
 ---
 
 # Koalaty
 
-Koalaty shows herdr-core terminals as spaces, tabs and panes. A space is a folder on a machine with its tabs. The Herdr desktop app shows the same spaces, tabs and panes. `koalaty` lists and opens spaces, opens tabs, makes git worktrees and prints JSON. The `hc` CLI talks to the terminals in them.
+Koalaty shows herdr-core terminals as spaces, tabs and panes. A space is a folder on a machine with its tabs. The Herdr desktop app shows the same spaces, tabs and panes. `koalaty` says what is open, opens, names and closes spaces, tabs and panes, makes git worktrees, and prints JSON. The `hc` CLI talks to the terminals in them.
 
 For questions about keys, or changes to the config, go to [Keys](#keys) and [Settings](#settings). Those work anywhere. For everything else check first that you are inside koalaty:
 
@@ -67,6 +67,34 @@ koalaty space Projects/webapp --on devbox --name fix -- claude "Fix the failing 
 
 In a pane on another machine, the `koalaty` commands see the spaces of that machine, and `hc machine ls` the machines it knows.
 
+## What is open
+
+```sh
+koalaty here               # your space, tab, pane and terminal
+koalaty tabs               # the tabs and panes of your space. --space <id> for another
+koalaty agents             # every agent on every machine, the most urgent first
+koalaty layout             # the raw core document herdr-app. --on <machine> for another
+```
+
+A pane in `koalaty tabs` has `pane`, `terminal`, `terminal_name`, `program`, `title`, `status`, `folder` and `here`. In `koalaty agents` the status `done` means finished and not looked at by the user, and `seconds` is how long it has had its status. Use `koalaty layout` only for what the others leave out, such as how a tab is split.
+
+## Change what is open
+
+```sh
+koalaty split -- npm run dev                       # a pane to the right of yours
+koalaty split --beside review --side down --name log -- tail -f app.log
+koalaty rename tab "Fix login"                     # your tab. --tab <target> for another
+koalaty rename space webapp --space <id>
+koalaty pin review                                 # top of the agent lists. koalaty unpin review
+koalaty close review                               # ends the program and closes the pane
+```
+
+A target is the id of a tab or a pane, or a terminal's address or name, with `<machine>/` in front on another machine. Without one it is your own pane.
+
+- `--side` is `right`, `down`, `left` or `up`. A pane made this way stays when you end, as with `koalaty tab`.
+- An empty name, `""`, takes a name away. Renaming a tab does not change the terminal's name for `hc`.
+- `koalaty close <tab id>` ends every pane of the tab. A space goes with its last tab. It asks nothing and cannot be undone: look with `koalaty tabs` first.
+
 ## Git worktrees
 
 `koalaty worktree` makes a git worktree of the repository your current folder is in and opens a space in it. With `--space` it is the repository of that space, on the machine that space is on. The user sees the new space under the repository's space. Do not run `git worktree add` yourself: the folder would be in the wrong place and in no space.
@@ -108,11 +136,11 @@ hc kill review                                     # end it. The tab closes
 
 ## Rules
 
-- Never kill, send to, or relabel a terminal you did not start, unless the user asks.
+- Never kill, close, send to, or relabel a terminal you did not start, unless the user asks. The same goes for the names and pins of spaces and tabs that are not yours.
 - Do not change the `herdr.space`, `herdr.tab`, `herdr.seen`, `herdr.pinned`, `space`, `role` or `app` labels of an existing terminal. Koalaty and the Herdr app own them.
-- Do not write the core documents `herdr-app` and `koalaty`.
+- Do not write the core documents `herdr-app` and `koalaty` yourself. Use the commands above.
 - A pane closes when its program ends, and a tab with its last pane. To keep output on screen, end the command with `; read`.
-- Create a git worktree only when the user asks for one, or asks for work that has to be apart from this checkout. Never remove one: closing a space is the user's key, `d w`, and `d x` also deletes the space's git worktree.
+- Create a git worktree only when the user asks for one, or asks for work that has to be apart from this checkout. Never remove one: closing its space is the user's key, `d w`, and `d x` also deletes the space's git worktree.
 
 ## Keys
 

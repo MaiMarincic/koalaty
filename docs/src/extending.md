@@ -178,14 +178,28 @@ The keys with `ctrl`, which are `leave_input`, `nvim_toggle`, the `layer` and th
 
 ## The `koalaty` commands
 
-Four commands are made for scripts and coding agents. They print JSON, change nothing on your screen, and work when no koalaty runs, because they write the layout themselves. Each answers `--help`. One whose output goes to a reader that left, as in `koalaty spaces | head -1`, ends quietly with status 0.
+These commands are made for scripts and coding agents. They print JSON, do not move you to another space, tab or pane, and work when no koalaty runs, because they write the layout themselves. Each answers `--help`. One whose output goes to a reader that left, as in `koalaty spaces | head -1`, ends quietly with status 0.
 
 ```sh
 koalaty spaces
 koalaty space [<folder>] [--on <machine>] [--name <name>] [-- command...]
 koalaty tab [--space <id>] [--name <name>] [command...]
 koalaty worktree <branch> [--base <ref>] [--space <id>] [--name <name>] [-- command...]
+
+koalaty here
+koalaty tabs [--space <id>]
+koalaty agents
+koalaty layout [--on <machine>]
+
+koalaty split [--beside <target>] [--side right|down|left|up] [--name <name>] [-- command...]
+koalaty rename space <name> [--space <id>]
+koalaty rename tab <name> [--tab <target>]
+koalaty close <target>
+koalaty pin [<target>]
+koalaty unpin [<target>]
 ```
+
+A target is the id of a tab or a pane, or a terminal's address or name, such as `t7`, `review` or `devbox/review`. Without one, a command means the pane it runs in.
 
 ### `koalaty spaces`
 
@@ -258,6 +272,28 @@ koalaty worktree feat/login --name login -- claude "Add the login form."
 
 [Agents](agents.md#commands-for-agents) has the rules for branches and folders.
 
+### `koalaty here`, `tabs`, `agents` and `layout`
+
+They only read.
+
+- `here` prints the keys of the space, and `tab`, `tab_name`, `pane`, `terminal` and `terminal_name`. It goes by the layout, so it also works in a terminal the Herdr app started.
+- `tabs` prints an array of tabs with `tab`, `name`, `space`, `here` and `panes`. A pane has `pane`, `terminal`, `terminal_name`, `program`, `title`, `status`, `folder` and `here`.
+- `agents` prints an array over every space and machine, with `agent`, `status`, `seconds` since the status changed, `pinned`, `title`, `here`, and the terminal, pane, tab and space it is in. `status` is the word the sidebar uses: `blocked`, `done`, `working` or `idle`.
+- `layout` prints the document `herdr-app`, also one koalaty cannot read. Ids and terminals in it are without the machine's name. Its format is the Herdr app's and may change with it, so prefer the other three.
+
+```sh
+koalaty agents | jq -r '.[] | select(.status == "blocked") | .terminal'
+```
+
+### `koalaty split`, `rename`, `close` and `pin`
+
+They change the layout, and koalaty and the Herdr app show it at once.
+
+- `split` puts the new pane to the right of the target, or on the `--side` you name. Beside a tab is beside its last pane. It prints the tab, as `tabs` does.
+- `rename` with an empty name, `""`, takes the name away. The name of a terminal, which `hc` uses, stays.
+- `close` ends the program of a pane. The tab goes with its last pane, and the space with its last tab. With the id of a tab it closes all of the tab's panes. It asks nothing, always needs a target, and refuses the pane it runs in.
+- `pin` and `unpin` set the pin that `m` sets.
+
 ### Errors
 
 A command that fails prints `Error:` and the reason to stderr, and exits with a code that is not zero.
@@ -269,6 +305,9 @@ A command that fails prints `Error:` and the reason to stderr, and exits with a 
 | `the saved state is from an older koalaty. Start koalaty once to convert it` | see the [FAQ](faq.md#the-saved-state-is-from-an-older-koalaty) |
 | `no folder "<folder>" on <machine>` | `koalaty space` with a folder that is not there |
 | ``no machine <name> (see `hc machine ls`)`` | `--on` names a machine the core does not have, or one that is not connected |
+| ``no tab, pane or terminal <target> (see `koalaty tabs` and `koalaty agents`)`` | nothing open has that id, address or name |
+| `this terminal is in no pane` | a command without a target, in a terminal that koalaty does not show |
+| `this command runs in there` | `koalaty close` on its own pane or tab |
 | `<folder> is in no git repository` | `koalaty worktree` outside git |
 | a sentence that the layouts are read-only, or that a layout has a shape koalaty cannot read | koalaty writes no layout on that machine. See [Compatibility](compatibility.md#a-newer-or-older-core) |
 
