@@ -126,17 +126,34 @@ pub fn runs(agent: &str, app: &str, foreground: &str, title: &str) -> bool {
     find(told).is_some_and(|k| k.key == wanted.key)
 }
 
-/// The skill as the repo ships it, for agents that read `SKILL.md`.
-const SKILL: &str = include_str!("../skill/koalaty/SKILL.md");
+/// A skill as the repo ships it, for agents that read `SKILL.md`.
+struct Skill {
+    name: &'static str,
+    file: &'static str,
+    /// When its section applies: what the skill's description tells an agent that picks skills.
+    scope: &'static str,
+}
 
-/// The formats `koalaty --skill` prints.
-pub const SKILL_FORMATS: &str =
-    "skill (SKILL.md, the default) or agents (a section for AGENTS.md, GEMINI.md and the like)";
-
-/// When the section applies: what the skill's description tells an agent that picks skills.
-const SCOPE: &str = "\nThis section applies only when the user asks about koalaty or its settings, or when the environment variable \
+/// The first is the one `koalaty --skill` prints without a name.
+const SKILLS: [Skill; 2] = [
+    Skill {
+        name: "koalaty",
+        file: include_str!("../skill/koalaty/SKILL.md"),
+        scope: "\nThis section applies only when the user asks about koalaty or its settings, or when the environment variable \
                      `KOALATY_SPACE` is set and the user asks to open, split, rename, pin or close a tab or pane, make a worktree, start another agent, or inspect \
-                     or message another pane. Otherwise skip it.\n";
+                     or message another pane. Otherwise skip it.\n",
+    },
+    Skill {
+        name: "spin-off",
+        file: include_str!("../skill/spin-off/SKILL.md"),
+        scope: "\nThis section applies only when the user asks to spin off work, to move a topic to another agent, or to check \
+                or follow up on an earlier spin-off. Otherwise skip it.\n",
+    },
+];
+
+/// What `koalaty --skill` takes.
+pub const SKILL_FORMATS: &str = "a skill, koalaty (the default) or spin-off, and a format, skill (SKILL.md, the \
+                                 default) or agents (a section for AGENTS.md, GEMINI.md and the like)";
 
 /// A skill file's text after its front matter.
 fn body(skill: &str) -> &str {
@@ -144,33 +161,49 @@ fn body(skill: &str) -> &str {
     rest.split_once("\n---\n").map_or(skill, |(_, body)| body.trim_start_matches('\n'))
 }
 
-/// The skill in `format`.
+/// The skill and the format that `words` name, in any order.
 /// - `skill`: the `SKILL.md` file with its front matter. Claude Code and every agent that reads Agent Skills take it.
 /// - `agents`: the same guidance without front matter, its headings one level down, to paste into an
 ///   `AGENTS.md`, `GEMINI.md`, `CONVENTIONS.md` or a rules file. Those files are always in context, so
 ///   the text says first when it applies.
-pub fn skill(format: Option<&str>) -> Result<String> {
-    match format.unwrap_or("skill") {
-        "skill" | "claude" | "skill.md" => Ok(SKILL.to_string()),
-        "agents" | "agents-md" | "agents.md" | "markdown" | "md" => {
-            let mut out = String::new();
-            let mut fenced = false;
-            for line in body(SKILL).lines() {
-                fenced ^= line.starts_with("```");
-                if !fenced && line.starts_with('#') {
-                    out.push('#');
-                }
-                out.push_str(line);
-                out.push('\n');
-                // A skill is read when it applies. This text is always read, so it says when it does.
-                if line == "# Koalaty" {
-                    out.push_str(SCOPE);
-                }
-            }
-            Ok(out)
+pub fn skill(words: &[&str]) -> Result<String> {
+    let (mut picked, mut section) = (None, None);
+    for word in words {
+        let again = if let Some(skill) = SKILLS.iter().find(|skill| skill.name == *word) {
+            picked.replace(skill).is_some()
+        } else {
+            section
+                .replace(match *word {
+                    "skill" | "claude" | "skill.md" => false,
+                    "agents" | "agents-md" | "agents.md" | "markdown" | "md" => true,
+                    other => bail!("--skill does not know {other:?}. It takes {SKILL_FORMATS}"),
+                })
+                .is_some()
+        };
+        if again {
+            bail!("--skill prints one skill in one format. It takes {SKILL_FORMATS}");
         }
-        other => bail!("unknown skill format {other:?}. It is {SKILL_FORMATS}"),
     }
+    let skill = picked.unwrap_or(&SKILLS[0]);
+    if section != Some(true) {
+        return Ok(skill.file.to_string());
+    }
+    let mut out = String::new();
+    let mut fenced = false;
+    for line in body(skill.file).lines() {
+        fenced ^= line.starts_with("```");
+        let heading = !fenced && line.starts_with('#');
+        if heading {
+            out.push('#');
+        }
+        out.push_str(line);
+        out.push('\n');
+        // A skill is read when it applies. This text is always read, so it says when it does.
+        if heading && line.starts_with("# ") {
+            out.push_str(skill.scope);
+        }
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -248,15 +281,27 @@ mod tests {
 
     #[test]
     fn the_skill_prints_as_a_skill_file_and_as_a_section() {
-        let file = skill(None).unwrap();
-        assert!(file.starts_with("---\nname: koalaty\n") && file == skill(Some("skill")).unwrap());
-        let section = skill(Some("agents")).unwrap();
+        let file = skill(&[]).unwrap();
+        assert!(file.starts_with("---\nname: koalaty\n") && file == skill(&["koalaty", "skill"]).unwrap());
+        let section = skill(&["agents"]).unwrap();
         assert!(section.starts_with("## Koalaty\n\nThis section applies only when"), "{}", &section[..40]);
         assert!(!section.contains("\n---\n") && !section.contains("description:"));
         assert!(section.contains("\n### Open a tab\n") && section.contains("KOALATY_SPACE"));
         // A comment in a code block is no heading.
         assert!(section.contains("\nkoalaty spaces   # every space"));
         assert!(!section.lines().any(|line| line.starts_with("# ")));
-        assert!(skill(Some("yaml")).is_err());
+        assert!(skill(&["yaml"]).is_err() && skill(&["agents", "md"]).is_err());
+    }
+
+    #[test]
+    fn the_spin_off_skill_prints_in_both_formats() {
+        assert!(skill(&["spin-off"]).unwrap().starts_with("---\nname: spin-off\n"));
+        let section = skill(&["spin-off", "agents"]).unwrap();
+        assert_eq!(section, skill(&["agents", "spin-off"]).unwrap());
+        assert!(section.starts_with("## Spin off\n\nThis section applies only when"));
+        // It says so once, and a comment in a code block is no heading.
+        assert_eq!(section.matches("This section applies only when").count(), 1);
+        assert!(section.contains("\n# one of these\n") && section.contains("\n### Start it\n"));
+        assert!(skill(&["spin-off", "koalaty"]).is_err());
     }
 }

@@ -40,7 +40,7 @@ use std::io::IsTerminal;
 const HELP: &str = "koalaty: a keyboard-first terminal UI on herdr-core
 
 Usage: koalaty [--debug] [--no-plugins]
-       koalaty --version | --help | --skill [agents]
+       koalaty --version | --help | --skill [koalaty|spin-off] [agents]
        koalaty doctor [--json] [--debug]
        koalaty plugins [check <folder> [--run] | allow <name>]
        koalaty spaces
@@ -57,7 +57,8 @@ Spaces and machines live in the sidebar. Press ? in normal mode for keys.
 Settings and your own keys go in ~/.config/koalaty/config.toml. HC_SESSION
 and HC_SOCKET select the core. --skill prints the skill that teaches coding
 agents to open tabs here: as a SKILL.md file, or with --skill agents as a
-section for AGENTS.md. Every command answers --help. hooks makes coding agents that do not report their
+section for AGENTS.md. --skill spin-off prints the one with which an agent
+hands a topic to another agent. Every command answers --help. hooks makes coding agents that do not report their
 status by themselves report it: see koalaty hooks --help.
 
 doctor checks the setup and prints what a bug report needs: the versions,
@@ -159,7 +160,7 @@ async fn run(args: Vec<String>) -> Result<()> {
             return Ok(());
         }
         Some("--skill") => {
-            cli::print(&agents::skill(args.get(1).map(String::as_str))?);
+            cli::print(&agents::skill(&args[1..].iter().map(String::as_str).collect::<Vec<_>>())?);
             return Ok(());
         }
         Some("doctor") => return doctor::run(rest()).await,

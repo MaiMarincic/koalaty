@@ -380,7 +380,7 @@ printf '\033]7501;state=%s:app=%s\033\\' working my-agent
 
 ## What agents are taught
 
-`koalaty --skill` prints a skill file that teaches a coding agent the commands and labels of this page. The same file is in `skill/koalaty`. `koalaty --skill agents` prints it as a section for `AGENTS.md`. Give it to your agent, and "start a second agent to review this in a worktree" works.
+`koalaty --skill` prints a skill file that teaches a coding agent the commands and labels of this page. The same file is in `skill/koalaty`. `koalaty --skill agents` prints it as a section for `AGENTS.md`, and `koalaty --skill spin-off` prints a second skill, for handing a topic to another agent. Give it to your agent, and "start a second agent to review this in a worktree" works.
 
 ## What is not there
 
