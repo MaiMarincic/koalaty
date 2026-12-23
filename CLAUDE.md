@@ -31,4 +31,16 @@ This covers a normal push and the two builds. It does not cover a force push, an
 
 `skill/koalaty` and `skill/spin-off` are the source. A change to a command agents use goes into both where it applies. They are for every user of koalaty: nothing personal goes in.
 
-After a change, copy them to `~/.config/skillshare/skills`, commit and push there, run `skillshare sync`, then pull and sync on the Mac. Do not edit the copies.
+Skillshare installs both from `main` of this repo. After a change is pushed, update them on harness-box:
+
+```sh
+cd ~/.config/skillshare
+git pull --ff-only
+skillshare update koalaty spin-off -g
+skillshare sync --all
+git add skills
+git commit -m "Koalaty skills: <what changed>"
+git push
+```
+
+Then on the Mac, in `~/.config/skillshare`: `git pull --ff-only` and `skillshare sync --all`. Do not edit the installed copies. `skillshare check -g` shows whether they are behind.
