@@ -1,0 +1,65 @@
+{
+  "_comment": "`koalaty hooks install claude` replaces this file: it writes these hooks for you, with koalaty-status.sh. This one stays for setups made by hand before. See docs/src/harnesses.md.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/path/to/koalaty/hooks/claude-status.sh working"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/path/to/koalaty/hooks/claude-status.sh working"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/path/to/koalaty/hooks/claude-status.sh blocked permission"
+          }
+        ]
+      },
+      {
+        "matcher": "idle_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/path/to/koalaty/hooks/claude-status.sh idle"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/path/to/koalaty/hooks/claude-status.sh done"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/path/to/koalaty/hooks/claude-status.sh clear"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [{ "type": "command", "bash": "{script} copilot idle", "timeoutSec": 5 }],
+    "userPromptSubmitted": [{ "type": "command", "bash": "{script} copilot working", "timeoutSec": 5 }],
+    "postToolUse": [{ "type": "command", "bash": "{script} copilot working", "timeoutSec": 5 }],
+    "postToolUseFailure": [{ "type": "command", "bash": "{script} copilot working", "timeoutSec": 5 }],
+    "notification": [{ "type": "command", "bash": "{script} copilot notify", "timeoutSec": 5 }],
+    "agentStop": [{ "type": "command", "bash": "{script} copilot done", "timeoutSec": 5 }],
+    "sessionEnd": [{ "type": "command", "bash": "{script} copilot clear", "timeoutSec": 5 }]
+  }
+}

@@ -1,0 +1,5 @@
+{"spaces": [
+  {"id": "s", "name": "work", "folder": "/w", "color": "teal", "tabs": [
+    {"id": "t", "name": "", "root":
+      {"id": "t", "type": "row", "children": [{"id": "p", "type": "block", "content": {"terminal": "t1"}}]},
+     "floating": [{"pane": {"id": "q", "type": "block", "content": {"terminal": "t2"}}, "rect": [0.2, 0.2, 0.6, 0.6]}]}]}]}

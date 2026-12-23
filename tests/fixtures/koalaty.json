@@ -1,0 +1,13 @@
+{"spaces": [
+  {"id": "sp0123456789abcdef0123456789abcdef", "name": "", "folder": "/home/me/Projects/demo",
+   "koalaty": {"command": "claude", "nvim": true},
+   "tabs": [
+    {"id": "tb0123456789abcdef0123456789abcdef", "name": "", "root":
+      {"id": "tb0123456789abcdef0123456789abcdef", "type": "row", "children": [
+        {"id": "p0123456789abcdef0123456789abcdef", "type": "block", "content": {"terminal": "t4"}, "size": {"weight": 0.5}},
+        {"id": "pfedcba9876543210fedcba9876543210", "type": "block", "content": {"terminal": "t7"}, "size": {"weight": 0.5}}]}}]},
+  {"id": "spfedcba9876543210fedcba9876543210", "name": "scratch", "folder": "/tmp",
+   "tabs": [
+    {"id": "tbfedcba9876543210fedcba9876543210", "name": "logs", "root":
+      {"id": "tbfedcba9876543210fedcba9876543210", "type": "row", "children": [
+        {"id": "p00000000000000000000000000000001", "type": "block", "content": {"terminal": "t9"}}]}}]}]}

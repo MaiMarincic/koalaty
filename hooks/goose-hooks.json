@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "{script} goose idle" }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "{script} goose working" }] }],
+    "PreToolUse": [{ "hooks": [{ "type": "command", "command": "{script} goose working" }] }],
+    "PostToolUse": [{ "hooks": [{ "type": "command", "command": "{script} goose working" }] }],
+    "PostToolUseFailure": [{ "hooks": [{ "type": "command", "command": "{script} goose working" }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "{script} goose done" }] }],
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "{script} goose clear" }] }]
+  }
+}

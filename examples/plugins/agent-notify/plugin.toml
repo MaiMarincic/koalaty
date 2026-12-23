@@ -1,0 +1,12 @@
+api = 0
+title = "Agent notify"
+description = "Counts the agents that wait in the top row, and tells the desktop when one starts to wait."
+version = "0.1.0"
+
+[process]
+command = ["python3", "main.py"]
+events = ["agent.status"]
+
+[[segment]]
+id = "waiting"
+place = "top"

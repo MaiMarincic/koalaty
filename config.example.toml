@@ -1,0 +1,87 @@
+# Copy to ~/.config/koalaty/config.toml. Every key is optional.
+
+[keys]
+leave_input = "ctrl+;"   # input or visual mode to normal mode
+nvim_toggle = "ctrl+'"   # show or hide the space's Neovim, from any mode
+layer = "ctrl+alt"       # with a key: that normal-mode key, from any mode. "" turns it off
+pane_focus = true        # ctrl+h/j/k/l focus panes
+normal_after_submit = true  # enter that sets an agent to work leaves input mode
+
+[nvim]
+command = ["nvim"]
+
+[worktrees]
+# `a w` and `koalaty worktree` make a worktree in <directory>/<repository>/<branch>,
+# on the space's machine. The Herdr app and the Herdr TUI use the same folder.
+directory = "~/.herdr/worktrees"
+# Files the new worktree gets from the checkout it was made in, when they are
+# there and git does not bring them. direnv allows a copied .envrc when it
+# allows the one in that checkout. Otherwise the copy waits for `direnv allow`.
+copy = [".env", ".envrc"]
+
+[ovis]
+# Write the labels Ovis names spaces and tabs from.
+enabled = true
+
+[sidebar]
+width = 30   # columns, 16 to 60. `r e` and `r E` change it, and that width comes first
+
+[theme]
+# The colours koalaty draws its own parts with. A built-in theme by name:
+#   catppuccin-mocha  the default, for a dark terminal
+#   catppuccin-latte  for a light terminal
+#   terminal          the 16 colours of the terminal's own palette
+#   none              no colours. NO_COLOR does the same when there is no [theme]
+name = "catppuccin-mocha"
+# Then any colour by its key: "#rrggbb", one of the terminal's 16 by name
+# ("blue", "bright-black"), one of its 256 by number, or "default".
+# The keys: text, bright, muted, faint, accent, violet, green, yellow, red,
+# teal, peach, on_accent, on_accent_muted, sidebar_bg, bar_bg, panel_bg,
+# select_bg, here_bg, title_bg, frame, rule.
+# accent = "#89b4fa"
+
+[ui]
+# The glyphs koalaty draws with. "nerd" needs a Nerd Font, "unicode" uses
+# characters most fonts have, "ascii" only what every terminal can show.
+icons = "nerd"
+
+# An overlay is a program that fills the screen on its key and hides on the
+# same key. It keeps running. Neovim is built in, and each space has
+# its own.
+
+[[overlay]]
+name = "lazygit"
+key = "ctrl+g"
+command = "lazygit"
+# local = true     # run on this machine, also in a space on another one
+# global = true    # one terminal for all spaces instead of one per space
+
+# An action can do three things. Any mix works.
+#   key + send/keys  types into the focused pane. `mode = "any"` also in input mode,
+#                    `agent` limits it to panes that run that program.
+#   key + run        runs a shell line in a new tab, in the focused pane's folder and direnv.
+#   status + show    runs a shell line every `interval` seconds and shows its first
+#                    output line in the top row.
+# `spaces` limits an action to the spaces with those names.
+
+[[action]]
+name = "model"
+key = "M"
+agent = "claude"
+send = "/model"
+
+[[action]]
+name = "permission mode"
+key = "ctrl+alt+p"
+mode = "any"
+agent = "claude"
+keys = ["shift+tab"]
+
+[[action]]
+name = "aws"
+status = "aws sts get-caller-identity --query Account --output text 2>/dev/null || echo logged out"
+show = true
+interval = 120
+key = "A"
+run = "aws sso login"
+spaces = ["backend"]

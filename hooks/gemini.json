@@ -1,0 +1,37 @@
+{
+  "SessionStart": [
+    {
+      "hooks": [{ "name": "koalaty-status", "type": "command", "command": "{script} gemini idle", "timeout": 5000 }]
+    }
+  ],
+  "BeforeAgent": [
+    {
+      "hooks": [{ "name": "koalaty-status", "type": "command", "command": "{script} gemini working", "timeout": 5000 }]
+    }
+  ],
+  "BeforeTool": [
+    {
+      "hooks": [{ "name": "koalaty-status", "type": "command", "command": "{script} gemini working", "timeout": 5000 }]
+    }
+  ],
+  "AfterTool": [
+    {
+      "hooks": [{ "name": "koalaty-status", "type": "command", "command": "{script} gemini working", "timeout": 5000 }]
+    }
+  ],
+  "Notification": [
+    {
+      "hooks": [{ "name": "koalaty-status", "type": "command", "command": "{script} gemini notify", "timeout": 5000 }]
+    }
+  ],
+  "AfterAgent": [
+    {
+      "hooks": [{ "name": "koalaty-status", "type": "command", "command": "{script} gemini done", "timeout": 5000 }]
+    }
+  ],
+  "SessionEnd": [
+    {
+      "hooks": [{ "name": "koalaty-status", "type": "command", "command": "{script} gemini clear", "timeout": 5000 }]
+    }
+  ]
+}

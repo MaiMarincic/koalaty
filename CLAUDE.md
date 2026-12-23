@@ -1,0 +1,30 @@
+# Koalaty
+
+## Deploy after every change
+
+After a finished change, commit on `main`, push to `origin/main` and deploy on both machines right away. Do not ask first. A koalaty that is running keeps the old binary until it is restarted, so say that a restart is needed.
+
+`~/.local/bin/koalaty` links to `target/release/koalaty` of this checkout on each machine, so a release build is the deploy.
+
+harness-box:
+
+```sh
+ZIG=$PWD/.scratch/zig/zig-x86_64-linux-0.16.0/zig cargo +stable test
+ZIG=$PWD/.scratch/zig/zig-x86_64-linux-0.16.0/zig cargo +stable build --release
+```
+
+Mac, over `ssh mac` in a login zsh (`zsh -lc`), in `~/Projects/koalaty`:
+
+```sh
+git pull --ff-only
+ZIG=$PWD/.scratch/toolchain/zig-aarch64-macos-0.16.0/zig cargo test
+ZIG=$PWD/.scratch/toolchain/zig-aarch64-macos-0.16.0/zig cargo build --release
+```
+
+The default Rust toolchain on harness-box is too old for ratatui, hence `+stable`.
+
+This covers a normal push and the two builds. It does not cover a force push, and it does not cover ending or changing terminals in the `default` core session.
+
+## Skills
+
+A change to a command agents use goes into `skill/koalaty/SKILL.md` and into the spin-off skill in `~/.config/skillshare`, which is then synced to the Mac.

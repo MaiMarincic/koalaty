@@ -1,0 +1,5 @@
+{"spaces": [
+  {"id": "sp5f0c2a9e41d7b3688a1e0f4c7d2b9a63", "name": "", "folder": "/home/me", "tabs": [
+    {"id": "tb0a1b2c3d4e5f60718293a4b5c6d7e8f9", "name": "", "root":
+      {"id": "tb0a1b2c3d4e5f60718293a4b5c6d7e8f9", "type": "row", "children": [
+        {"id": "p9e8d7c6b5a4f30211223344556677889", "type": "block", "content": {"terminal": "t1"}}]}}]}]}

@@ -1,0 +1,22 @@
+{"spaces": [
+  {"id": "sp11111111111111111111111111111111", "name": "", "folder": "/home/me/Projects/demo", "tabs": [
+    {"id": "tb11111111111111111111111111111111", "name": "agents", "root":
+      {"id": "tb11111111111111111111111111111111", "type": "row", "children": [
+        {"id": "p11111111111111111111111111111111", "type": "block", "content": {"terminal": "t1"}, "size": {"weight": 0.5}},
+        {"id": "s11111111111111111111111111111111", "type": "column", "size": {"weight": 0.25}, "children": [
+          {"id": "p22222222222222222222222222222222", "type": "block", "content": {"terminal": "t2"}},
+          {"id": "p33333333333333333333333333333333", "type": "block", "content": {"terminal": "t3"}}]},
+        {"id": "p44444444444444444444444444444444", "type": "block", "content": {"terminal": "t4"}, "size": {"weight": 0.25}}]}},
+    {"id": "tb22222222222222222222222222222222", "name": "", "root":
+      {"id": "tb22222222222222222222222222222222", "type": "row", "children": [
+        {"id": "s22222222222222222222222222222222", "type": "column", "children": [
+          {"id": "p55555555555555555555555555555555", "type": "block", "content": {"terminal": "t5"}, "size": {"weight": 0.6180339}},
+          {"id": "p66666666666666666666666666666666", "type": "block", "content": {"terminal": "t6"}, "size": {"weight": 0.3819661}}]}]}}]},
+  {"id": "sp22222222222222222222222222222222", "name": "notes", "folder": "/home/me/notes", "tabs": [
+    {"id": "tb33333333333333333333333333333333", "name": "", "root":
+      {"id": "tb33333333333333333333333333333333", "type": "row", "children": [
+        {"id": "p77777777777777777777777777777777", "type": "block", "content": {"terminal": "t7"}},
+        {"id": "adopt:p:t9", "type": "block", "content": {"terminal": "t9"}, "size": {"weight": 0.5}}]}},
+    {"id": "adopt:tb:t8", "name": "", "root":
+      {"id": "adopt:tb:t8", "type": "row", "children": [
+        {"id": "adopt:p:t8", "type": "block", "content": {"terminal": "t8"}}]}}]}]}

@@ -1,0 +1,18 @@
+[book]
+title = "koalaty"
+description = "A modal, keyboard-first terminal UI for running coding agents across spaces, worktrees and machines"
+language = "en"
+src = "src"
+
+[build]
+build-dir = "book"
+
+[output.html]
+default-theme = "navy"
+preferred-dark-theme = "navy"
+no-section-label = true
+git-repository-url = "https://github.com/MaiMarincic/koalaty"
+edit-url-template = "https://github.com/MaiMarincic/koalaty/edit/main/docs/{path}"
+
+[output.html.search]
+limit-results = 20

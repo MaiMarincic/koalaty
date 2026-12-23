@@ -1,0 +1,169 @@
+# Every push to main and every pull request: formatting, a check
+# on the oldest supported Rust, then clippy and the tests on Linux x86_64 and
+# macOS arm64.
+#
+# Linux tests the static musl target, which is what a release ships, and also
+# builds for glibc, which is what `cargo build` gives on most machines.
+# libghostty-vt is built by build.rs with Zig 0.16 from vendor/ghostty.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its running check. Pushes to main all run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUST_TOOLCHAIN: 1.100.1
+  # rust-version in Cargo.toml.
+  RUST_MSRV: "1.88"
+  ZIG_VERSION: 0.16.0
+  # The herdr-core koalaty matches: CORE in src/compat.rs. One test talks to a real core.
+  HC_VERSION: 0.1.23
+  CARGO_TERM_COLOR: always
+  # libghostty-vt is cached between runners, whose CPUs differ.
+  GHOSTTY_CPU: baseline
+  # File and line in backtraces without full debug info: a smaller cache.
+  CARGO_PROFILE_DEV_DEBUG: "1"
+  CARGO_PROFILE_TEST_DEBUG: "1"
+  # Only main saves caches, so pull requests cannot push out the ones everybody restores.
+  SAVE_CACHES: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+
+jobs:
+  fmt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rustfmt --no-self-update
+          rustup default "$RUST_TOOLCHAIN"
+      - run: cargo fmt --all -- --check
+
+  # The shell scripts and the workflows themselves.
+  scripts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+      SHELLCHECK_VERSION: 0.12.0
+      SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A pinned shellcheck: the one of the runner image changes with the image.
+      - name: shellcheck
+        run: |
+          curl -fsSL -o shellcheck.tar.xz "https://github.com/koalaman/shellcheck/releases/download/v$SHELLCHECK_VERSION/shellcheck-v$SHELLCHECK_VERSION.linux.x86_64.tar.xz"
+          echo "$SHELLCHECK_SHA256  shellcheck.tar.xz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/shellcheck"
+          tar -xJf shellcheck.tar.xz -C "$RUNNER_TEMP/shellcheck" --strip-components 1
+          echo "$RUNNER_TEMP/shellcheck" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/shellcheck/shellcheck" --version
+          "$RUNNER_TEMP/shellcheck/shellcheck" install.sh packaging/*.sh packaging/homebrew/*.sh
+      - name: actionlint
+        run: |
+          curl -fsSL -o actionlint.tar.gz "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  actionlint.tar.gz" | sha256sum -c -
+          tar -xzf actionlint.tar.gz actionlint
+          ./actionlint -color
+      - name: install.sh against a made-up release
+        run: sh packaging/test-install.sh
+
+  # The code compiles on the Rust that Cargo.toml names as the oldest. Nothing
+  # is linked, so a stub stands in for Zig and the submodule is not fetched.
+  msrv:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cargo.toml names the same version
+        run: |
+          declared=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
+          [ "$declared" = "$RUST_MSRV" ] || { echo "::error::Cargo.toml has rust-version '$declared', this workflow checks $RUST_MSRV"; exit 1; }
+      - name: Rust
+        run: |
+          rustup toolchain install "$RUST_MSRV" --profile minimal --no-self-update
+          rustup default "$RUST_MSRV"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: msrv
+          cache-bin: false
+          save-if: ${{ env.SAVE_CACHES }}
+      - run: mkdir -p vendor/ghostty && touch vendor/ghostty/build.zig
+      - run: cargo check --locked --all-targets
+        env:
+          ZIG: ${{ github.workspace }}/packaging/zig-stub.sh
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, runner: ubuntu-24.04, target: x86_64-unknown-linux-musl }
+          - { name: macos-aarch64, runner: macos-15, target: aarch64-apple-darwin }
+    name: test (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Rust
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component clippy --target ${{ matrix.target }} --no-self-update
+          rustup default "$RUST_TOOLCHAIN"
+      # Also keeps Zig's global cache, where Ghostty's dependencies are downloaded to.
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
+          cache-key: ${{ matrix.target }}-dev
+      # cache-workspace-crates keeps koalaty's build script output, which is the built libghostty-vt.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.target }}-dev
+          cache-workspace-crates: true
+          cache-bin: false
+          save-if: ${{ env.SAVE_CACHES }}
+      - run: cargo clippy --locked --target ${{ matrix.target }} --all-targets -- -D warnings
+      # herdr-core's own installer, which checks the download against the release's manifest. On Linux only:
+      # on macOS it installs an app bundle. With KOALATY_TESTS_NO_SKIP a test that would skip fails instead.
+      - name: hc, for the test against a real core
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          matched=$(sed -n 's/^pub const CORE: &str = "\(.*\)";/\1/p' src/compat.rs)
+          [ "$matched" = "$HC_VERSION" ] || { echo "::error::src/compat.rs matches herdr-core '$matched', this workflow installs $HC_VERSION"; exit 1; }
+          curl -fsSL https://releases.herdr.dev/core/install.sh | HC_INSTALL_DIR="$HOME/.local/bin" sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/hc" --version
+          echo "KOALATY_TESTS_NO_SKIP=1" >> "$GITHUB_ENV"
+      # Also after a clippy failure, so one run shows both results.
+      - if: ${{ !cancelled() }}
+        run: cargo test --locked --target ${{ matrix.target }} --no-fail-fast
+      - name: The binary runs
+        if: ${{ !cancelled() }}
+        run: |
+          cargo build --locked --target ${{ matrix.target }}
+          target/${{ matrix.target }}/debug/koalaty --version
+      # The build for this machine's own libc, as `cargo build` does it without --target.
+      - name: The glibc build links and runs
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          cargo build --locked
+          target/debug/koalaty --version

@@ -1,0 +1,4 @@
+/target
+/.scratch
+/.cargo/config.toml
+/docs/book

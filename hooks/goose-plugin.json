@@ -1,0 +1,5 @@
+{
+  "name": "koalaty-status",
+  "version": "0.1.0",
+  "description": "Reports goose's status to the terminal as OSC 7501, for koalaty and the Herdr app"
+}

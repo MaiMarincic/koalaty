@@ -1,0 +1,16 @@
+# A plugin without a program: a piece of config to share.
+api = 0
+title = "lazygit"
+description = "lazygit on ctrl+g, and the number of stashes in the top row."
+version = "0.1.0"
+
+[[overlay]]
+name = "lazygit"
+key = "ctrl+g"
+command = "lazygit"
+
+[[action]]
+name = "stash"
+status = "git stash list 2>/dev/null | wc -l | sed 's/^ *//;s/^0$//'"
+show = true
+interval = 15

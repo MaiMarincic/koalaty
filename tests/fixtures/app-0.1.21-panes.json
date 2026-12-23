@@ -1,0 +1,13 @@
+{"spaces": [
+  {"id": "spaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "name": "work", "folder": "/w", "tabs": [
+    {"id": "tbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "name": "review", "root":
+      {"id": "tbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "type": "row", "gap": 4, "divider": {"width": 1, "color": "border", "hover": "accent"},
+       "floating": [{"id": "f1", "content": {"terminal": "t4"}, "edge": "bottom", "align": "end", "peek": 12}],
+       "children": [
+        {"id": "pa", "type": "block", "content": {"terminal": "t1"}, "size": {"weight": 0.5}, "title": "shell"},
+        {"id": "pb", "type": "block", "content": {"mod": "files", "props": {"terminal": "t1", "path": "/w/src"}}, "size": {"px": 320}, "min": 200, "max": 600},
+        {"id": "sa", "type": "stack", "active": "pd", "header": {"content": "tabs", "height": 30}, "size": {"weight": 0.5}, "children": [
+          {"id": "pc", "type": "block", "content": {"terminal": "t2"}},
+          {"id": "pd", "type": "block", "content": {"terminal": "t3"}, "closable": false}]},
+        {"id": "pe", "type": "block", "content": {"terminal": "t5"}, "hidden": true},
+        {"id": "pf", "type": "block", "content": {"mod": "board"}, "background": {"gradient": ["#102030", "#405060"], "angle": 90}, "font_size": 14}]}}]}]}

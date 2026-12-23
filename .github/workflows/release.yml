@@ -1,0 +1,226 @@
+# A release: push a tag `v<version>` that matches the version in Cargo.toml.
+#
+# Four builds: Linux x86_64 and aarch64, macOS arm64 and x86_64. Linux is a
+# static musl binary, so it runs on any distribution whatever its libc, the
+# same choice herdr-core makes for `hc`. Each build is packed as
+# koalaty-<version>-<target>.tar.gz. The GitHub release gets the archives,
+# SHA256SUMS and the notes of that version from CHANGELOG.md.
+#
+# A manual run (workflow_dispatch) builds and packs only. Publishing needs a
+# tag on a commit of main.
+#
+# Run it by hand once before the first tag: see packaging/README.md.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never cancel: a cancelled tag run is half a release.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RUST_TOOLCHAIN: 1.100.1
+  ZIG_VERSION: 0.16.0
+  CARGO_TERM_COLOR: always
+  IS_TAG: ${{ github.event_name == 'push' && github.ref_type == 'tag' }}
+
+jobs:
+  # Fails before anything is built when the tag, Cargo.toml and CHANGELOG.md disagree.
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # main, for the check that the tag is on it
+          persist-credentials: false
+      # The version goes into file names and commands of the later jobs, so
+      # only a plain version passes: 1.2.3 or 1.2.3-rc.1.
+      - name: Version
+        id: version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::the version in Cargo.toml must look like 1.2.3 or 1.2.3-rc.1"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$IS_TAG" = true ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::the tag is $GITHUB_REF_NAME but Cargo.toml says v$version"
+            exit 1
+          fi
+      - name: Cargo.lock has the same version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          locked=$(awk '$0 == "name = \"koalaty\"" { getline; gsub(/version = |"/, ""); print; exit }' Cargo.lock)
+          [ "$locked" = "$VERSION" ] || { echo "::error::Cargo.lock has another version of koalaty: run cargo build and commit Cargo.lock"; exit 1; }
+      # A tag anywhere else would publish code that main, and so ci, never saw.
+      - name: The tag is on main
+        if: env.IS_TAG == 'true'
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not a commit of main"; exit 1; }
+      - name: CHANGELOG.md has notes for this version
+        if: env.IS_TAG == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: sh packaging/changelog-section.sh "$VERSION" CHANGELOG.md
+
+  build:
+    needs: check
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-musl, runner: ubuntu-24.04 }
+          - { target: aarch64-unknown-linux-musl, runner: ubuntu-24.04-arm }
+          - { target: aarch64-apple-darwin, runner: macos-15 }
+          # Built on Apple silicon, run under Rosetta to check it.
+          - { target: x86_64-apple-darwin, runner: macos-15 }
+    name: build (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      # The CPU every machine of the target has, not the runner's own.
+      GHOSTTY_CPU: baseline
+      CARGO_PROFILE_RELEASE_STRIP: symbols
+      # The oldest macOS the binary starts on. Ghostty builds libghostty-vt
+      # for macOS 13, so the rest must not claim less.
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Rust
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target ${{ matrix.target }} --no-self-update
+          rustup default "$RUST_TOOLCHAIN"
+      # No cargo cache and no Zig cache: a release is built from nothing. Zig
+      # checks Ghostty's dependencies against the hashes in build.zig.zon.
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
+          use-cache: false
+      - name: Build
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Check the binary
+        run: |
+          bin=target/${{ matrix.target }}/release/koalaty
+          file "$bin"
+          "$bin" --version
+          [ "$("$bin" --version | head -n 1)" = "koalaty $VERSION" ]
+          if [ "${{ runner.os }}" = Linux ]; then
+            # Static: no interpreter and no shared library is asked for.
+            if readelf -ld "$bin" | grep -E 'INTERP|NEEDED'; then echo "::error::the binary is not static"; exit 1; fi
+          else
+            # Only what macOS itself ships.
+            otool -L "$bin"
+            if otool -L "$bin" | tail -n +2 | grep -vE '^[[:space:]]+(/usr/lib/|/System/Library/)'; then
+              echo "::error::the binary needs a library macOS does not ship"; exit 1
+            fi
+          fi
+      - name: Pack
+        run: sh packaging/package.sh target/${{ matrix.target }}/release/koalaty ${{ matrix.target }} dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: koalaty-${{ matrix.target }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [check, build]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the release
+      id-token: write # sign the provenance
+      attestations: write # store the provenance
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: koalaty-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: |
+          ls -l
+          for target in x86_64-unknown-linux-musl aarch64-unknown-linux-musl aarch64-apple-darwin x86_64-apple-darwin; do
+            [ -f "koalaty-$VERSION-$target.tar.gz" ] || { echo "::error::no archive for $target"; exit 1; }
+          done
+          sha256sum koalaty-*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+      # Verify with: gh attestation verify <archive> --repo <owner>/koalaty
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: dist/SHA256SUMS
+      - name: Release notes
+        run: sh packaging/changelog-section.sh "$VERSION" CHANGELOG.md > notes.md
+      - name: Homebrew formula
+        run: sh packaging/homebrew/render.sh "$VERSION" dist/SHA256SUMS > koalaty.rb
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # v1.2.3-rc.1 is a prerelease: `latest`, and so install.sh, skips it.
+          flags=()
+          case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "koalaty $VERSION" --notes-file notes.md "${flags[@]}" \
+            dist/koalaty-*.tar.gz dist/SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: homebrew-formula
+          path: koalaty.rb
+          if-no-files-found: error
+          retention-days: 7
+
+  # Puts the new formula in the Homebrew tap. Skipped until the repository
+  # variable HOMEBREW_TAP names the tap, such as `<owner>/homebrew-koalaty`,
+  # and the secret HOMEBREW_TAP_TOKEN can push to it. See packaging/README.md.
+  homebrew:
+    needs: [check, publish]
+    if: vars.HOMEBREW_TAP != '' && !contains(github.ref_name, '-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: homebrew-formula
+      - name: Push the formula
+        env:
+          TAP: ${{ vars.HOMEBREW_TAP }}
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          [ -n "$TAP_TOKEN" ] || { echo "::error::HOMEBREW_TAP is set but the secret HOMEBREW_TAP_TOKEN is not"; exit 1; }
+          # The token goes in a header of this run's git calls, not in a URL that git stores.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TAP_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::${auth#AUTHORIZATION: basic }"
+          git -c "http.https://github.com/.extraheader=$auth" clone --depth 1 "https://github.com/$TAP.git" tap
+          mkdir -p tap/Formula
+          cp koalaty.rb tap/Formula/koalaty.rb
+          cd tap
+          git add Formula/koalaty.rb
+          if git diff --cached --quiet; then echo "the tap already has $VERSION"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "koalaty $VERSION"
+          git -c "http.https://github.com/.extraheader=$auth" push origin HEAD

@@ -1,0 +1,17 @@
+koalaty
+Copyright 2026 Mai Marincic
+
+This product is licensed under the Apache License, Version 2.0. See LICENSE.
+
+build.rs is adapted from crates/ghostty-vt/build.rs of herdr-core
+(https://github.com/herdrdev/herdr-core), which is licensed under the
+Apache License, Version 2.0.
+
+Binaries of koalaty link libghostty-vt statically. libghostty-vt is built
+from Ghostty (https://github.com/ghostty-org/ghostty), which is licensed
+under the MIT License:
+
+    Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors
+
+THIRD-PARTY-NOTICES has the licence texts of Ghostty, of the libraries
+that come with libghostty-vt, and of the Cargo dependencies.

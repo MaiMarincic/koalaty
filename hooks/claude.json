@@ -1,0 +1,47 @@
+{
+  "SessionStart": [
+    {
+      "matcher": "startup|resume|clear",
+      "hooks": [{ "type": "command", "command": "{script} claude-code idle" }]
+    }
+  ],
+  "UserPromptSubmit": [
+    {
+      "hooks": [{ "type": "command", "command": "{script} claude-code working" }]
+    }
+  ],
+  "PreToolUse": [
+    {
+      "hooks": [{ "type": "command", "command": "{script} claude-code tool" }]
+    }
+  ],
+  "PostToolUse": [
+    {
+      "hooks": [{ "type": "command", "command": "{script} claude-code working" }]
+    }
+  ],
+  "Notification": [
+    {
+      "matcher": "permission_prompt",
+      "hooks": [{ "type": "command", "command": "{script} claude-code blocked permission" }]
+    },
+    {
+      "matcher": "elicitation_dialog",
+      "hooks": [{ "type": "command", "command": "{script} claude-code blocked question" }]
+    },
+    {
+      "matcher": "idle_prompt",
+      "hooks": [{ "type": "command", "command": "{script} claude-code idle" }]
+    }
+  ],
+  "Stop": [
+    {
+      "hooks": [{ "type": "command", "command": "{script} claude-code done" }]
+    }
+  ],
+  "SessionEnd": [
+    {
+      "hooks": [{ "type": "command", "command": "{script} claude-code clear" }]
+    }
+  ]
+}

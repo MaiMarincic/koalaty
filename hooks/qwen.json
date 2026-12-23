@@ -1,0 +1,52 @@
+{
+  "SessionStart": [
+    {
+      "hooks": [{ "type": "command", "name": "koalaty-status", "command": "{script} qwen-code idle" }]
+    }
+  ],
+  "UserPromptSubmit": [
+    {
+      "hooks": [{ "type": "command", "name": "koalaty-status", "command": "{script} qwen-code working" }]
+    }
+  ],
+  "PreToolUse": [
+    {
+      "hooks": [{ "type": "command", "name": "koalaty-status", "command": "{script} qwen-code tool" }]
+    }
+  ],
+  "PermissionRequest": [
+    {
+      "hooks": [{ "type": "command", "name": "koalaty-status", "command": "{script} qwen-code blocked permission" }]
+    }
+  ],
+  "PostToolUse": [
+    {
+      "hooks": [{ "type": "command", "name": "koalaty-status", "command": "{script} qwen-code working" }]
+    }
+  ],
+  "PostToolUseFailure": [
+    {
+      "hooks": [{ "type": "command", "name": "koalaty-status", "command": "{script} qwen-code working" }]
+    }
+  ],
+  "Notification": [
+    {
+      "hooks": [{ "type": "command", "name": "koalaty-status", "command": "{script} qwen-code notify" }]
+    }
+  ],
+  "Stop": [
+    {
+      "hooks": [{ "type": "command", "name": "koalaty-status", "command": "{script} qwen-code done" }]
+    }
+  ],
+  "StopFailure": [
+    {
+      "hooks": [{ "type": "command", "name": "koalaty-status", "command": "{script} qwen-code error" }]
+    }
+  ],
+  "SessionEnd": [
+    {
+      "hooks": [{ "type": "command", "name": "koalaty-status", "command": "{script} qwen-code clear" }]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+api = 0
+title = "Git log"
+description = "Pick a commit of the focused pane's repository and show it in a new tab."
+version = "0.1.0"
+
+[process]
+command = ["python3", "main.py"]
+
+[[palette]]
+title = "Git: show a commit"
+command = "git-log.show"
+key = "ctrl+alt+o"
+mode = "any"

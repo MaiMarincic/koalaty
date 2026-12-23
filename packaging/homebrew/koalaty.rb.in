@@ -1,0 +1,47 @@
+# Homebrew formula for a tap. packaging/homebrew/render.sh fills in the
+# version and the checksums of a release: see packaging/README.md.
+class Koalaty < Formula
+  desc "Keyboard-first terminal UI on herdr-core"
+  homepage "https://github.com/MaiMarincic/koalaty"
+  license "Apache-2.0"
+
+  on_macos do
+    on_arm do
+      url "https://github.com/MaiMarincic/koalaty/releases/download/v@VERSION@/koalaty-@VERSION@-aarch64-apple-darwin.tar.gz"
+      sha256 "@SHA256_AARCH64_APPLE_DARWIN@"
+    end
+    on_intel do
+      url "https://github.com/MaiMarincic/koalaty/releases/download/v@VERSION@/koalaty-@VERSION@-x86_64-apple-darwin.tar.gz"
+      sha256 "@SHA256_X86_64_APPLE_DARWIN@"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "https://github.com/MaiMarincic/koalaty/releases/download/v@VERSION@/koalaty-@VERSION@-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "@SHA256_AARCH64_UNKNOWN_LINUX_MUSL@"
+    end
+    on_intel do
+      url "https://github.com/MaiMarincic/koalaty/releases/download/v@VERSION@/koalaty-@VERSION@-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "@SHA256_X86_64_UNKNOWN_LINUX_MUSL@"
+    end
+  end
+
+  def install
+    bin.install "koalaty"
+    pkgshare.install "config.example.toml"
+    doc.install "README.md", "CHANGELOG.md", "LICENSE", "NOTICE", "THIRD-PARTY-NOTICES"
+  end
+
+  def caveats
+    <<~EOS
+      Koalaty needs herdr-core. It runs the `hc` it finds on PATH:
+        https://github.com/herdrdev/herdr-core#install
+      An example config is in #{opt_pkgshare}/config.example.toml
+    EOS
+  end
+
+  test do
+    assert_match(/\Akoalaty #{Regexp.escape(version.to_s)}$/, shell_output("#{bin}/koalaty --version"))
+  end
+end

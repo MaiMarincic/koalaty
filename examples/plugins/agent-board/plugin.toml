@@ -1,0 +1,11 @@
+api = 0
+title = "Agent board"
+description = "A panel that lists every agent with its status. Enter goes to one."
+version = "0.1.0"
+
+[process]
+command = ["python3", "main.py"]
+
+[[palette]]
+title = "Agents: board"
+command = "agent-board.open"
