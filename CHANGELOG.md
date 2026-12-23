@@ -4,7 +4,9 @@ What changed in koalaty. While it is 0.x, a release may change keys, config and 
 
 ## [Unreleased]
 
-What will be 0.1.0, the first public release. This koalaty matches Herdr app v0.1.21 and herdr-core 0.1.23 (protocol generation 1). `koalaty --version` names both.
+## [0.1.0] - 2026-12-23
+
+The first public release. This koalaty matches Herdr app v0.1.21 and herdr-core 0.1.23 (protocol generation 1). `koalaty --version` names both.
 
 ### Added
 
@@ -80,4 +82,5 @@ What works differently than in the builds from before the first release. Keys, m
 - `koalaty hooks install <harness> --print` shows the hooks to add by hand for a settings file it cannot rewrite, as its own message says.
 - The bottom row says `adding machine <name>` with a space.
 
-[Unreleased]: https://github.com/MaiMarincic/koalaty/commits/main
+[Unreleased]: https://github.com/MaiMarincic/koalaty/compare/v0.1.0...main
+[0.1.0]: https://github.com/MaiMarincic/koalaty/releases/tag/v0.1.0
