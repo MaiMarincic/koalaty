@@ -23,6 +23,8 @@ ZIG=$PWD/.scratch/toolchain/zig-aarch64-macos-0.16.0/zig cargo build --release
 
 The default Rust toolchain on harness-box is too old for ratatui, hence `+stable`.
 
+`origin` has two push URLs, Forgejo and GitHub, so one `git push` goes to both. `git remote -v` shows them. If one is missing, add it with `git remote set-url --add --push origin <url>`. Branches from before the single first commit must not be merged or pushed: they bring the old history back.
+
 This covers a normal push and the two builds. It does not cover a force push, and it does not cover ending or changing terminals in the `default` core session.
 
 ## Skills
