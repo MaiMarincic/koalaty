@@ -50,7 +50,7 @@ So before the first tag, run the `release` workflow by hand from the Actions tab
 ## Once, when the repository is public
 
 1. **Actions.** Settings → Actions → General: allow actions. The workflows pin every action to a commit, so "Require actions to be pinned to a full-length commit SHA" can be turned on.
-2. **Pages.** Settings → Pages → Source: "GitHub Actions". Then run the `docs` workflow once from the Actions tab, or push a change under `docs/`. The guide is served at `https://maimarincic.github.io/koalaty/`.
+2. **Pages.** Settings → Pages → Source: "GitHub Actions". The `docs` workflow skips its `deploy` job while the repository is private. Then run the `docs` workflow once from the Actions tab, or push a change under `docs/`. The guide is served at `https://maimarincic.github.io/koalaty/`.
 3. **Attestations.** Nothing to set. They work in public repositories only. In a private repository on a free plan the `publish` job fails at the attest step, so make the repository public before the first tag.
 4. **Homebrew tap.** Optional, see below.
 
