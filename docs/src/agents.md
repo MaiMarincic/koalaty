@@ -131,15 +131,18 @@ Koalaty or the Herdr app gives such a terminal its tab about three seconds after
 
 ## Commands for agents
 
-Three commands are for agents and scripts. They print JSON and leave the space you look at alone.
+Four commands are for agents and scripts. They print JSON and leave the space you look at alone.
 
 | Command | Does |
 | --- | --- |
 | `koalaty spaces` | lists every space |
+| `koalaty space [<folder>] [--on <machine>] [--name <name>] [-- command...]` | opens a new space in a folder. The first tab runs the command, or a shell |
 | `koalaty tab [--space <id>] [--name <name>] [command...]` | starts a command, or a shell, as a background tab of a space |
 | `koalaty worktree <branch> [--base <ref>] [--space <id>] [--name <name>] [-- command...]` | makes a git worktree and opens a space in it. The first tab runs the command, or a shell |
 
 `koalaty spaces` describes each space with the keys `space`, `name`, `machine`, `path`, `tabs` and `here`. The space of `koalaty tab` defaults to the one of the pane the command runs in. The commands write the layout themselves, so the new tab shows at once in koalaty and in the Herdr app, and is there when no koalaty runs.
+
+`koalaty space` opens a space in a folder that has none, and with `--on` on another machine, also when that machine has no space yet. A folder on another machine is read from its home folder, so `Projects/webapp` is `~/Projects/webapp` there. Every call opens one more space.
 
 `koalaty worktree` does what `a w` does, from the repository the space is in. It prints the new space with the keys of `koalaty spaces`, and `branch`, `created` and `copied`. `terminal` and `terminal_name` are there when it started a tab.
 
@@ -149,7 +152,7 @@ Three commands are for agents and scripts. They print JSON and leave the space y
 - The first tab runs the command you give, or a shell. `a w` starts the space's own command instead.
 - Flags come before `--`, and the command after it.
 
-The three commands also work in a pane on another machine, when koalaty is installed there. They then see the spaces of that machine.
+The commands also work in a pane on another machine, when koalaty is installed there. They then see the spaces of that machine.
 
 `koalaty --skill` prints a skill file that teaches all of this to coding agents. The same file is in `skill/koalaty` in the repo.
 

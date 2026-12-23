@@ -24,6 +24,7 @@ Each machine has its own spaces, saved in that machine's core. Koalaty lists the
 - `a s` in a space of another machine opens one more space there, in the same folder.
 - The `New space` form opens a space on this machine.
 - `Space: add on a machine you pick, in its home folder` in the command list opens a space on any machine, with no form.
+- `koalaty space <folder> --on <machine>` does it from a shell, in any folder there. See [Extending koalaty](extending.md#koalaty-space).
 
 ## How it looks
 

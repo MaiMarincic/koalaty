@@ -178,10 +178,11 @@ The keys with `ctrl`, which are `leave_input`, `nvim_toggle`, the `layer` and th
 
 ## The `koalaty` commands
 
-Three commands are made for scripts and coding agents. They print JSON, change nothing on your screen, and work when no koalaty runs, because they write the layout themselves. Each answers `--help`. One whose output goes to a reader that left, as in `koalaty spaces | head -1`, ends quietly with status 0.
+Four commands are made for scripts and coding agents. They print JSON, change nothing on your screen, and work when no koalaty runs, because they write the layout themselves. Each answers `--help`. One whose output goes to a reader that left, as in `koalaty spaces | head -1`, ends quietly with status 0.
 
 ```sh
 koalaty spaces
+koalaty space [<folder>] [--on <machine>] [--name <name>] [-- command...]
 koalaty tab [--space <id>] [--name <name>] [command...]
 koalaty worktree <branch> [--base <ref>] [--space <id>] [--name <name>] [-- command...]
 ```
@@ -211,6 +212,21 @@ Lists every space, as an array.
 | `path` | the folder the space was made in |
 | `tabs` | how many tabs it has |
 | `here` | whether it is the space of this pane, which is the one `KOALATY_SPACE` names |
+
+### `koalaty space`
+
+Opens a new space in a folder. Its first tab runs the command, or a shell. The space does not come to the front.
+
+```sh
+koalaty space ~/Projects/webapp
+koalaty space Projects/webapp --on devbox --name fix -- claude "Fix the failing test."
+```
+
+- `--on` names a machine that `hc machine ls` lists as connected. The machine needs no space yet.
+- On this machine a folder is read from where you are. On another one it is read from the home folder there. Write it without `~`, which your shell would turn into your own home folder. Without a folder it is the home folder.
+- Every call opens one more space, also when the folder has one. `koalaty spaces` shows what is there.
+- `--name` names the terminal and the tab, not the space.
+- It prints the keys of the space, and `terminal` and `terminal_name`.
 
 ### `koalaty tab`
 
@@ -251,6 +267,8 @@ A command that fails prints `Error:` and the reason to stderr, and exits with a 
 | `name the space with --space: this pane is in none` | `KOALATY_SPACE` is not set |
 | ``no space <id> (see `koalaty spaces`)`` | no space has that id |
 | `the saved state is from an older koalaty. Start koalaty once to convert it` | see the [FAQ](faq.md#the-saved-state-is-from-an-older-koalaty) |
+| `no folder "<folder>" on <machine>` | `koalaty space` with a folder that is not there |
+| ``no machine <name> (see `hc machine ls`)`` | `--on` names a machine the core does not have, or one that is not connected |
 | `<folder> is in no git repository` | `koalaty worktree` outside git |
 | a sentence that the layouts are read-only, or that a layout has a shape koalaty cannot read | koalaty writes no layout on that machine. See [Compatibility](compatibility.md#a-newer-or-older-core) |
 
@@ -266,7 +284,7 @@ In a pane on another machine the commands talk to that machine's core. They need
 | `HC_TERMINAL_ID` | the core | the terminal the program runs in |
 | `HC_SESSION`, `HC_SOCKET` | you, or the core | which core `hc` and koalaty talk to |
 
-Koalaty sets `KOALATY_SPACE` on every pane, tab and per-space overlay it starts, and on what `koalaty tab` and `koalaty worktree` start. A terminal the Herdr app started does not have it. A script that needs the space there reads the label `herdr.space` of its terminal with `hc get "$HC_TERMINAL_ID"`.
+Koalaty sets `KOALATY_SPACE` on every pane, tab and per-space overlay it starts, and on what `koalaty space`, `koalaty tab` and `koalaty worktree` start. A terminal the Herdr app started does not have it. A script that needs the space there reads the label `herdr.space` of its terminal with `hc get "$HC_TERMINAL_ID"`.
 
 A check that a script runs inside koalaty:
 

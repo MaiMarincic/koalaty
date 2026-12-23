@@ -44,6 +44,7 @@ Usage: koalaty [--debug] [--no-plugins]
        koalaty doctor [--json] [--debug]
        koalaty plugins [check <folder> [--run] | allow <name>]
        koalaty spaces
+       koalaty space [<folder>] [--on <machine>] [--name <name>] [-- command...]
        koalaty tab [--space <id>] [--name <name>] [command...]
        koalaty worktree <branch> [--base <ref>] [--space <id>] [--name <name>] [-- command...]
        koalaty hooks [list | install <harness> | uninstall <harness> | script]
@@ -63,15 +64,16 @@ Spaces, tabs and splits are the Herdr desktop app's: both read and write the
 core document herdr-app of the machine they are on. This koalaty matches
 {matched}.
 
-spaces, tab and worktree are for coding agents and scripts, and print JSON.
-spaces lists every space. tab starts a command, or a shell, as a background
+spaces, space, tab and worktree are for coding agents and scripts, and print
+JSON. spaces lists every space. space opens a new one in a folder, on another
+machine with --on. tab starts a command, or a shell, as a background
 tab of a space. worktree makes a git worktree of the repository a space is
 in, under ~/.herdr/worktrees/<repository>/<branch>, and opens a space in it
 whose first tab runs the command, or a shell. A branch that exists is
 checked out, a new one starts from --base, else from where the space is. A
 branch that is checked out already gives the space of that checkout. They
 write the layout themselves, so the result shows at once and no koalaty has
-to run. The space defaults to the one of the pane the command runs in
+to run. The space of tab and worktree defaults to the one of the pane the command runs in
 (KOALATY_SPACE). In a pane on another machine, they see that machine's
 spaces.
 
@@ -95,7 +97,8 @@ async fn main() -> Result<()> {
     let (debug, args) = split_debug(args);
     // The command alone names the process in the log: what follows it may be someone's command line.
     let what = args.first().map_or("tui", |arg| arg.trim_start_matches('-'));
-    let known = ["skill", "doctor", "plugins", "hooks", "spaces", "tab", "worktree", "version", "V", "help", "h"];
+    let known =
+        ["skill", "doctor", "plugins", "hooks", "spaces", "space", "tab", "worktree", "version", "V", "help", "h"];
     let what = if what == "no-plugins" { "tui" } else { what };
     log::init(debug, if known.contains(&what) || what == "tui" { what } else { "unknown command" });
     tty::install_panic_hook();
@@ -156,6 +159,7 @@ async fn run(args: Vec<String>) -> Result<()> {
         Some("spaces") => return cli::spaces().await,
         Some("plugins") => return plugins::cli(rest()).await,
         Some("--no-plugins") => plugins::disable(),
+        Some("space") => return cli::space(rest()).await,
         Some("tab") => return cli::tab(rest()).await,
         Some("worktree") => return cli::worktree(rest()).await,
         Some("--help" | "-h") => {

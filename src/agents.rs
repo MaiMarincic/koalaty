@@ -134,8 +134,9 @@ pub const SKILL_FORMATS: &str =
     "skill (SKILL.md, the default) or agents (a section for AGENTS.md, GEMINI.md and the like)";
 
 /// When the section applies: what the skill's description tells an agent that picks skills.
-const SCOPE: &str = "\nThis section applies only when the environment variable `KOALATY_SPACE` is set, and only when the user \
-                     asks to open a tab, make a worktree, start another agent, or inspect or message another pane. Otherwise skip it.\n";
+const SCOPE: &str = "\nThis section applies only when the user asks about koalaty or its settings, or when the environment variable \
+                     `KOALATY_SPACE` is set and the user asks to open a tab, make a worktree, start another agent, or inspect \
+                     or message another pane. Otherwise skip it.\n";
 
 /// A skill file's text after its front matter.
 fn body(skill: &str) -> &str {

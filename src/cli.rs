@@ -1,4 +1,4 @@
-//! Commands for coding agents and scripts: list the spaces, open a tab.
+//! Commands for coding agents and scripts: list the spaces, open a space, a tab or a worktree.
 //! They write the machine's layout document themselves, so a running koalaty
 //! and the Herdr app show the result at once, and no koalaty has to run.
 
@@ -144,6 +144,15 @@ Lists every space as JSON: its id, name, machine, folder and number of tabs,
 and whether it is the one this command runs in. In a pane on another machine
 it lists that machine's spaces."
         }
+        "space" => {
+            "Usage: koalaty space [<folder>] [--on <machine>] [--name <name>] [-- command...]
+
+Opens a new space in a folder, whose first tab runs the command, or a shell,
+and prints it as JSON. --on names another machine, one that `hc machine ls`
+lists as connected. A folder there is read from the home folder of that
+machine. Without a folder the space is in the home folder. Every call opens
+one more space, also when the folder has one: see koalaty spaces."
+        }
         "tab" => {
             "Usage: koalaty tab [--space <id>] [--name <name>] [command...]
 
@@ -203,11 +212,25 @@ fn with_tab(existing: &Document, space: &SharedSpace, tab: &SharedTab) -> Docume
     document
 }
 
-/// Starts a terminal in `folder`, else the space's folder, and writes its tab, at the end of
+/// Starts the command, or a shell, in `folder`, else the space's folder, and writes its tab, at the end of
 /// the space, into the machine's layout document. Then the terminal gets
 /// the labels of its space and tab. Returns the terminal's record.
-async fn start_tab(core: &Core, space: &Space, folder: Option<String>, mut params: Value, name: &str) -> Result<Value> {
+async fn start_tab(
+    core: &Core,
+    space: &Space,
+    folder: Option<String>,
+    command: &[String],
+    name: Option<&String>,
+) -> Result<Value> {
     let machine = space.machine.as_str();
+    // One word with spaces is a shell line, as it is for `hc run`.
+    let line = command.first().filter(|word| command.len() == 1 && word.contains(char::is_whitespace));
+    let mut params = json!({
+        "argv": if line.is_some() { &[] } else { command },
+        "line": line,
+        "name": name,
+        "keep": command.is_empty(),
+    });
     params["cwd"] = json!(folder.or(Some(space.path.clone())).filter(|p| !p.is_empty()));
     params["on"] = json!(on(machine));
     params["labels"] = json!({SEEN_LABEL: "0"});
@@ -217,7 +240,7 @@ async fn start_tab(core: &Core, space: &Space, folder: Option<String>, mut param
     let Some(address) = record["address"].as_str() else { bail!("the core started a terminal without an address") };
     let (tab, pane) = (fresh_id("tb"), fresh_id("p"));
     let root = Node::container(&tab, Axis::Row, vec![Node::block(&pane, local(address, machine))]);
-    let tab = SharedTab { id: tab, name: name.to_string(), root, rest: Map::new() };
+    let tab = SharedTab { id: tab, name: name.cloned().unwrap_or_default(), root, rest: Map::new() };
     let entry = SharedSpace::of(space);
     if let Err(e) = crate::sync::write_spaces(core, machine, |existing| with_tab(existing, &entry, &tab)).await {
         // Nothing shows the terminal: it ends.
@@ -244,6 +267,58 @@ pub async fn spaces() -> Result<()> {
     Ok(())
 }
 
+/// Prints the folder in `$1`, or the home folder, as a whole path. It fails when there is no such folder.
+const FOLDER: &str = r#"d=${1:-$HOME}; case $d in "~"|"~/"*) d=$HOME${d#"~"};; esac; cd -- "$d" && pwd"#;
+
+/// Why no space can be opened on `machine`, from what the core lists.
+fn unreachable(listed: &Value, machine: &str) -> Option<String> {
+    if machine == LOCAL {
+        return None;
+    }
+    let found = listed["machines"].as_array().into_iter().flatten().find(|known| known["name"] == machine);
+    match found.map(|known| known["state"].as_str().unwrap_or("not connected")) {
+        Some("connected") => None,
+        Some(state) => Some(format!("{machine} is {state} (see `hc machine ls`)")),
+        None => Some(format!("no machine {machine} (see `hc machine ls`)")),
+    }
+}
+
+/// Opens a new space in a folder of this machine or another one. The first tab runs the command, or a shell.
+pub async fn space(args: Vec<String>) -> Result<()> {
+    // The folder is the one word before `--`. What follows is the command.
+    let split = args.iter().position(|arg| arg == "--").unwrap_or(args.len());
+    let command = args.get(split + 1..).unwrap_or_default().to_vec();
+    let (flags, words) = parse(args[..split].to_vec(), &["on", "name"], false)?;
+    if words.len() > 1 {
+        bail!("usage: koalaty space [<folder>] [--on <machine>] [--name <name>] [-- command...]");
+    }
+    let machine = flags.get("on").map_or(LOCAL, String::as_str);
+    let (core, _incoming) = Core::connect().await?;
+    if let Some(why) = unreachable(&core.call("machine.list", json!({})).await?, machine) {
+        bail!("{why}");
+    }
+    let (_, unreadable) = load(&core).await?;
+    writable(&core, machine, &unreadable).await?;
+    // A folder on this machine is read from where the caller is, as every command does.
+    let here = std::env::current_dir().ok().filter(|_| machine == LOCAL).map(|dir| dir.to_string_lossy().into_owned());
+    let folder = words.first().map_or("", String::as_str);
+    let found = crate::ops::exec(&core, machine, here.as_deref(), &["sh", "-c", FOLDER, "sh", folder], 20).await?;
+    let path = found.stdout.trim_end_matches('\n').to_string();
+    if found.code != 0 || path.is_empty() {
+        bail!("no folder {folder:?} on {}", crate::ops::machine_label(machine));
+    }
+    let id = crate::state::qualify(&fresh_id("sp"), machine);
+    let fresh = Space { id: id.clone(), machine: machine.to_string(), path, ..Space::default() };
+    let record = start_tab(&core, &fresh, None, &command, flags.get("name")).await?;
+    let listed = load(&core).await?.0;
+    let terminals = core.call("terminal.list", json!({})).await.map(|r| r["terminals"].clone()).unwrap_or_default();
+    let mut out = describe(&core, listed.space(&id).unwrap_or(&fresh), &terminals).await;
+    out["terminal"] = record["address"].clone();
+    out["terminal_name"] = record["name"].clone();
+    show(&out);
+    Ok(())
+}
+
 /// Starts a program, or a shell, as a background tab of a space.
 pub async fn tab(args: Vec<String>) -> Result<()> {
     let (flags, command) = parse(args, &["space", "name"], true)?;
@@ -254,19 +329,10 @@ pub async fn tab(args: Vec<String>) -> Result<()> {
     };
     let space = find(&state, &id, &unreadable)?;
     writable(&core, &space.machine, &unreadable).await?;
-    // One word with spaces is a shell line, as it is for `hc run`.
-    let line = command.first().filter(|word| command.len() == 1 && word.contains(char::is_whitespace));
-    let name = flags.get("name").map_or("", String::as_str);
-    let params = json!({
-        "argv": if line.is_some() { &[] } else { &command[..] },
-        "line": line,
-        "name": flags.get("name"),
-        "keep": command.is_empty(),
-    });
     // From a pane of that space, the tab starts in the folder the caller is in.
     let inside = here().as_deref() == Some(space.local_id()) && space.machine == LOCAL;
     let folder = std::env::current_dir().ok().filter(|_| inside).map(|dir| dir.to_string_lossy().into_owned());
-    let record = start_tab(&core, space, folder, params, name).await?;
+    let record = start_tab(&core, space, folder, &command, flags.get("name")).await?;
     let listed = load(&core).await?.0;
     let terminals = core.call("terminal.list", json!({})).await.map(|r| r["terminals"].clone()).unwrap_or_default();
     let mut out = describe(&core, listed.space(&id).unwrap_or(space), &terminals).await;
@@ -326,15 +392,7 @@ pub async fn worktree(args: Vec<String>) -> Result<()> {
     let mut started = None;
     // A space that is open already gets a tab only for a command.
     if open.is_none() || !command.is_empty() {
-        let line = command.first().filter(|word| command.len() == 1 && word.contains(char::is_whitespace));
-        let params = json!({
-            "argv": if line.is_some() { &[] } else { &command[..] },
-            "line": line,
-            "name": flags.get("name"),
-            "keep": command.is_empty(),
-        });
-        let name = flags.get("name").map_or("", String::as_str);
-        started = Some(start_tab(&core, space, None, params, name).await?);
+        started = Some(start_tab(&core, space, None, &command, flags.get("name")).await?);
     }
     let listed = load(&core).await?.0;
     let terminals = core.call("terminal.list", json!({})).await.map(|r| r["terminals"].clone()).unwrap_or_default();
@@ -365,6 +423,31 @@ mod tests {
         let (flags, rest) = parse(words("feat/x --base main"), &["base"], false).unwrap();
         assert_eq!((flags["base"].as_str(), rest), ("main", words("feat/x")));
         assert!(parse(words("--nope 1"), &["base"], false).is_err());
+    }
+
+    #[test]
+    fn a_space_opens_only_on_a_connected_machine() {
+        let listed = json!({"machines": [{"name": "box", "state": "connected"}, {"name": "far", "state": "offline"}]});
+        assert_eq!((unreachable(&listed, LOCAL), unreachable(&listed, "box")), (None, None));
+        assert_eq!(unreachable(&listed, "far").unwrap(), "far is offline (see `hc machine ls`)");
+        assert_eq!(unreachable(&listed, "nope").unwrap(), "no machine nope (see `hc machine ls`)");
+    }
+
+    #[test]
+    fn the_folder_of_a_space_is_a_whole_path_from_where_the_command_runs() {
+        let at = |folder: &str| {
+            let out = std::process::Command::new("sh")
+                .args(["-c", FOLDER, "sh", folder])
+                .env("HOME", "/usr")
+                .current_dir("/")
+                .output()
+                .unwrap();
+            (out.status.success(), String::from_utf8_lossy(&out.stdout).trim().to_string())
+        };
+        for (typed, path) in [("", "/usr"), ("~", "/usr"), ("~/bin", "/usr/bin"), ("usr", "/usr"), ("/usr/", "/usr")] {
+            assert_eq!(at(typed), (true, path.to_string()), "{typed}");
+        }
+        assert!(!at("no such folder").0);
     }
 
     #[test]

@@ -4,6 +4,15 @@ What changed in koalaty. While it is 0.x, a release may change keys, config and 
 
 ## [Unreleased]
 
+### Added
+
+- `koalaty space [<folder>] [--on <machine>]` opens a new space from a shell or an agent, also the first one on another machine.
+- A second skill, `skill/spin-off`, with which an agent hands a topic to another agent in a new tab or worktree.
+
+### Changed
+
+- `koalaty --skill` also teaches agent statuses, the default keys and the settings.
+
 ## [0.1.0] - 2026-12-23
 
 The first public release. This koalaty matches Herdr app v0.1.21 and herdr-core 0.1.23 (protocol generation 1). `koalaty --version` names both.

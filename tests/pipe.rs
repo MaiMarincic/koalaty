@@ -22,7 +22,7 @@ fn a_closed_pipe_ends_a_command_quietly() {
         assert!(done.status.success() && said.is_empty(), "{args:?}: {:?} {said}", done.status);
     }
     // Every command answers --help, and none of them needs a core for it.
-    for command in ["spaces", "tab", "worktree", "plugins", "hooks", "doctor"] {
+    for command in ["spaces", "space", "tab", "worktree", "plugins", "hooks", "doctor"] {
         let done = Command::new(env!("CARGO_BIN_EXE_koalaty"))
             .args([command, "--help"])
             .env("XDG_STATE_HOME", &state)

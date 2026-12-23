@@ -29,4 +29,6 @@ This covers a normal push and the two builds. It does not cover a force push, an
 
 ## Skills
 
-A change to a command agents use goes into `skill/koalaty/SKILL.md` and into the spin-off skill in `~/.config/skillshare`, which is then synced to the Mac.
+`skill/koalaty` and `skill/spin-off` are the source. A change to a command agents use goes into both where it applies. They are for every user of koalaty: nothing personal goes in.
+
+After a change, copy them to `~/.config/skillshare/skills`, commit and push there, run `skillshare sync`, then pull and sync on the Mac. Do not edit the copies.

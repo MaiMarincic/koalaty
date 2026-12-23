@@ -29,7 +29,7 @@ The states are `idle`, `working`, `done`, `blocked` and `error`, and `clear` tak
 koalaty --skill
 ```
 
-This prints a skill file for coding agents. It teaches an agent to open its long-running commands, such as a dev server, as background tabs of the space it is in, to list the spaces with `koalaty spaces`, and to make git worktrees with `koalaty worktree`. The same file is at `skill/koalaty` in the repo, as a folder that skill installers take.
+This prints a skill file for coding agents. It teaches an agent to open its long-running commands, such as a dev server, as background tabs of the space it is in, to list the spaces with `koalaty spaces`, to open one with `koalaty space`, and to make git worktrees with `koalaty worktree`. The same file is at `skill/koalaty` in the repo, as a folder that skill installers take.
 
 ## The Herdr desktop app
 

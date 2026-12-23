@@ -286,7 +286,7 @@ The older `herdr` terminal UI has integrations of its own, files called `herdr-a
 
 ## The skill for agents
 
-`koalaty --skill` prints a skill that teaches an agent to open tabs, make worktrees and talk to other panes.
+`koalaty --skill` prints a skill that teaches an agent to open tabs, make worktrees, talk to other panes and change the settings.
 
 ```sh
 koalaty --skill           # a SKILL.md file
@@ -295,6 +295,8 @@ koalaty --skill agents    # a section for AGENTS.md, GEMINI.md or a rules file
 
 - The `SKILL.md` file is in the Agent Skills format. Put it in the skills folder of your harness, for example `~/.claude/skills/koalaty/SKILL.md`.
 - For a harness that reads `AGENTS.md`, append the section to that file: `koalaty --skill agents >> AGENTS.md`. The section says first when it applies, because such a file is always read.
+
+The repo has a second skill, [`skill/spin-off`](https://github.com/MaiMarincic/koalaty/tree/main/skill/spin-off). With it, "spin this off" makes your agent start another one in a new tab or worktree, with a prompt that has what it needs to know. Copy the folder next to the first one.
 
 ## How this was checked
 
